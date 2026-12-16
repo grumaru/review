@@ -3,9 +3,9 @@
 그루마루 국어학원 중1~중3 학생용 **수업 복습 · 오답 클리닉** 웹앱입니다.
 한 문제씩 풀고 바로 해설 → 틀린 문제만 모아 다시 → 모두 맞힐 때까지 반복하는 방식이고, 매주 바뀌는 것은 주차 JSON(`grumaru-app/v6`) 하나뿐입니다.
 
-- 배포: GitHub Pages (`site/` 폴더 → `.github/workflows/pages.yml`이 main에 올릴 때마다 자동 배포)
+- 주소: **https://grumaru.github.io/** (GitHub Pages · `site/` 폴더가 main에 올릴 때마다 자동 배포)
 - 저장소: Firebase Firestore + Authentication (프로젝트 `grumaru-review`)
-- 학생 링크: `…/?g=1` · `?g=2` · `?g=3`
+- 학생 링크: `https://grumaru.github.io/?g=1` · `?g=2` · `?g=3`
 - 교사 센터: 학번 `000000` + Firebase 교사 계정 비밀번호
 
 ## 폴더 구성
@@ -68,8 +68,8 @@ python tests/run_test4.py   # 클리닉 시트 연동 (가짜 학생 이름)
 
 1. 저장소 **Settings → Pages → Build and deployment → Source: GitHub Actions**
 2. `main`에 `site/` 안의 파일을 올리면 1~2분 뒤 자동 배포 (Actions 탭에서 진행 확인)
-3. 주소: 기본은 `https://myheecheol.github.io/grumaru/`. 내 도메인을 쓰려면 Settings → Pages → **Custom domain**에 넣고, 도메인 업체 DNS에 CNAME(`myheecheol.github.io`)을 추가
-4. 새 주소를 Firebase 콘솔 → Authentication → 설정 → **승인된 도메인**에 추가
+3. 주소: `https://grumaru.github.io/` (조직 `grumaru`의 저장소 `grumaru.github.io`라서 이 주소가 됨)
+4. Firebase 콘솔 → Authentication → 설정 → **승인된 도메인**에 `grumaru.github.io` 추가
 
-- GitHub 무료 계정은 **공개(Public) 저장소만** Pages를 쓸 수 있어요. 비공개로 두려면 GitHub Pro가 필요해요.
+- 무료 조직은 **공개(Public) 저장소만** Pages를 쓸 수 있어요.
 - GitHub Pages는 파일을 최대 10분까지 캐시해서, 고친 화면이 바로 안 보이면 잠시 뒤 새로고침하면 돼요.
