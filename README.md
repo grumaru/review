@@ -3,7 +3,7 @@
 그루마루 국어학원 중1~중3 학생용 **수업 복습 · 오답 클리닉** 웹앱입니다.
 한 문제씩 풀고 바로 해설 → 틀린 문제만 모아 다시 → 모두 맞힐 때까지 반복하는 방식이고, 매주 바뀌는 것은 주차 JSON(`grumaru-app/v6`) 하나뿐입니다.
 
-- 배포: Netlify (https://grumaru-review.netlify.app/)
+- 배포: GitHub Pages (`site/` 폴더 → `.github/workflows/pages.yml`이 main에 올릴 때마다 자동 배포)
 - 저장소: Firebase Firestore + Authentication (프로젝트 `grumaru-review`)
 - 학생 링크: `…/?g=1` · `?g=2` · `?g=3`
 - 교사 센터: 학번 `000000` + Firebase 교사 계정 비밀번호
@@ -12,13 +12,13 @@
 
 | 경로 | 내용 |
 |---|---|
-| `site/` | **Netlify에 게시되는 폴더** (아래 4개 + icons) |
+| `site/` | **웹에 게시되는 폴더** (아래 파일 + icons) |
 | `site/index.html` | 앱 전체 (화면 + 동작). 맨 위 `CONFIG`에서 Firebase 설정·교사 이메일·하루 목표 등을 바꿈 |
-| `site/sw.js` · `site/manifest.json` · `site/_headers` | 홈 화면 앱(PWA)·캐시 설정 |
+| `site/sw.js` · `site/manifest.json` | 홈 화면 앱(PWA)·캐시 설정 |
 | `site/icons/` | **학원 로고 아이콘 — 아직 비어 있음.** 예전 `grumaru_app` 폴더의 `icons/`를 그대로 넣어 주세요 |
 | `firebase/firestore.rules` | Firestore 보안 규칙 (콘솔 → Firestore → 규칙에 붙여넣고 게시) |
 | `apps-script/ClinicSheetSync.gs` | '2026 그루마루 클리닉' 시트 → 앱 오답 연동용 앱스크립트 (읽기 전용). `SYNC_KEY`는 저장소에 올리지 말고 앱스크립트에서만 바꾸기 |
-| `netlify.toml` | 게시 폴더를 `site`로 지정 (테스트·규칙 파일은 공개되지 않음) |
+| `.github/workflows/pages.yml` | `site/`만 GitHub Pages로 배포 (테스트·규칙 파일은 웹에 올라가지 않음) |
 | `docs/SETUP_GUIDE.md` | 처음 설치 · 시트 옮기기 · 시트 연동 · 운영 · 문제 해결 안내서 |
 | `samples/sample_g1.json` | 주차 JSON 예시 |
 | `tests/` | 가짜 Firebase로 학생·교사 흐름을 끝까지 돌려 보는 브라우저 테스트 |
@@ -64,6 +64,12 @@ python tests/run_test4.py   # 클리닉 시트 연동 (가짜 학생 이름)
 
 테스트는 Firebase·앱스크립트를 흉내 낸 가짜(`tests/mock/`)로 돌아가서 실제 데이터에는 손대지 않습니다.
 
-## 배포
+## 배포 (GitHub Pages)
 
-Netlify 사이트를 이 저장소에 연결하면(Site configuration → Build & deploy → Link repository) 커밋할 때마다 자동으로 배포됩니다. 게시 폴더는 `netlify.toml`이 `site`로 정해 줘요. 연결 전에 `site/icons/`에 아이콘을 넣어 주세요.
+1. 저장소 **Settings → Pages → Build and deployment → Source: GitHub Actions**
+2. `main`에 `site/` 안의 파일을 올리면 1~2분 뒤 자동 배포 (Actions 탭에서 진행 확인)
+3. 주소: 기본은 `https://myheecheol.github.io/grumaru/`. 내 도메인을 쓰려면 Settings → Pages → **Custom domain**에 넣고, 도메인 업체 DNS에 CNAME(`myheecheol.github.io`)을 추가
+4. 새 주소를 Firebase 콘솔 → Authentication → 설정 → **승인된 도메인**에 추가
+
+- GitHub 무료 계정은 **공개(Public) 저장소만** Pages를 쓸 수 있어요. 비공개로 두려면 GitHub Pro가 필요해요.
+- GitHub Pages는 파일을 최대 10분까지 캐시해서, 고친 화면이 바로 안 보이면 잠시 뒤 새로고침하면 돼요.
