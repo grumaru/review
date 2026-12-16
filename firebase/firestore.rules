@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────
+// 그루마루 복습 · 오답 클리닉 v7 — Firestore 보안 규칙
+//
+// ★ 아래 TEACHER_EMAIL 한 곳만 선생님 계정 이메일로 바꾸고 [게시]하세요.
+//   (Firebase 콘솔 → Authentication에 만든 교사 계정의 이메일, 소문자로)
+//
+// · 학생: 익명 로그인 → 문항 읽기, 자기 진행·기록 쓰기
+// · 교사: 이메일 로그인 → 주차 등록·삭제, 오답 번호 입력, 학생 현황 보기
+// ─────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function TEACHER_EMAIL() { return 'rmfnakfn@gmail.com'; }
+
+    function signedIn() { return request.auth != null; }
+    function isTeacher() {
+      return signedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == TEACHER_EMAIL();
+    }
+    function gradeOk() { return request.resource.data.grade in [1, 2, 3]; }
+
+    // 주차 목록 · 문항 데이터 · 오답 번호 · 설정: 누구나 읽기, 교사만 쓰기
+    match /weeks/{id}    { allow read: if signedIn(); allow write: if isTeacher(); }
+    match /weekData/{id} { allow read: if signedIn(); allow write: if isTeacher(); }
+    match /wrongs/{id}   { allow read: if signedIn(); allow write: if isTeacher(); }
+    match /config/{id}   { allow read: if signedIn(); allow write: if isTeacher(); }
+
+    // 학생 명단: 교사만
+    match /rosters/{id}  { allow read, write: if isTeacher(); }
+
+    // 진행 저장(이어 풀기): 학생이 읽고 씀
+    match /progress/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && gradeOk() && request.resource.data.name is string;
+      allow delete: if signedIn();
+    }
+
+    // 학습 현황(📊 현황판 칸) · 복습 오답 기록(오답노트)
+    match /learn/{id} {
+      allow get: if signedIn();
+      allow list: if isTeacher();
+      allow create, update: if signedIn() && gradeOk();
+      allow delete: if isTeacher();
+    }
+    match /rw/{id} {
+      allow get: if signedIn();
+      allow list: if isTeacher();
+      allow create, update: if signedIn() && gradeOk();
+      allow delete: if isTeacher();
+    }
+
+    // 제출 기록(회차마다 1건): 학생은 쓰기만, 읽기·삭제는 교사
+    match /attempts/{id} {
+      allow create: if signedIn() && gradeOk();
+      allow read, delete: if isTeacher();
+    }
+
+    // 학생 나무(레벨·XP·연속 학습·배지): 랭킹 때문에 모두 읽기
+    // XP는 한 번에 2000 넘게 오르지 못하게 막음
+    match /students/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && gradeOk()
+        && request.resource.data.xp is number && request.resource.data.xp <= 2000;
+      allow update: if isTeacher() || (signedIn() && gradeOk()
+        && request.resource.data.xp is number
+        && request.resource.data.xp <= resource.data.xp + 2000);
+      allow delete: if isTeacher();
+    }
+  }
+}
