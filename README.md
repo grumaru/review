@@ -3,9 +3,9 @@
 그루마루 국어학원 중1~중3 학생용 **수업 복습 · 오답 클리닉** 웹앱입니다.
 한 문제씩 풀고 바로 해설 → 틀린 문제만 모아 다시 → 모두 맞힐 때까지 반복하는 방식이고, 매주 바뀌는 것은 주차 JSON(`grumaru-app/v6`) 하나뿐입니다.
 
-- 주소: **https://grumaru.github.io/** (GitHub Pages · `site/` 폴더가 main에 올릴 때마다 자동 배포)
+- 주소: **https://grumaru.github.io/review/** (GitHub Pages · `site/` 폴더가 main에 올릴 때마다 자동 배포)
 - 저장소: Firebase Firestore + Authentication (프로젝트 `grumaru-review`)
-- 학생 링크: `https://grumaru.github.io/?g=1` · `?g=2` · `?g=3`
+- 학생 링크: `https://grumaru.github.io/review/?g=1` · `?g=2` · `?g=3`
 - 교사 센터: 학번 `000000` + Firebase 교사 계정 비밀번호
 
 ## 폴더 구성
@@ -68,7 +68,7 @@ python tests/run_test4.py   # 클리닉 시트 연동 (가짜 학생 이름)
 
 1. 저장소 **Settings → Pages → Build and deployment → Source: GitHub Actions**
 2. `main`에 `site/` 안의 파일을 올리면 1~2분 뒤 자동 배포 (Actions 탭에서 진행 확인)
-3. 주소: `https://grumaru.github.io/` (조직 `grumaru`의 저장소 `grumaru.github.io`라서 이 주소가 됨)
+3. 주소: `https://grumaru.github.io/review/` (조직 `grumaru`의 저장소 `review`라서 이 주소가 됨)
 4. Firebase 콘솔 → Authentication → 설정 → **승인된 도메인**에 `grumaru.github.io` 추가
 
 - 무료 조직은 **공개(Public) 저장소만** Pages를 쓸 수 있어요.
