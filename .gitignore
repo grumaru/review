@@ -2,3 +2,8 @@ tests/shots/
 __pycache__/
 .DS_Store
 *.log
+
+# 학생 개인정보 파일은 절대 올리지 않기
+*.xls
+*.xlsx
+학생정보*

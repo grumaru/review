@@ -106,8 +106,11 @@ with sync_playwright() as p:
     assert "수정 1명" in page.inner_text("#tQwStatus")
     page.click("#tRosterWrap summary") if page.query_selector("#tRosterWrap") else None
     page.evaluate("document.querySelector('#tRosterInput').closest('details').open = true")
-    page.fill("#tRosterInput", "김철수\n이영희\n박민수 700600\n최지우"); page.click("#tRosterSave"); page.wait_for_timeout(500)
+    page.fill("#tRosterInput", "김철수 111111\n이영희 222222\n박민수 700600\n최지우"); page.click("#tRosterSave"); page.wait_for_timeout(500)
     print("ROSTER:", page.inner_text("#tRosterStatus"))
+    assert "로그인 허용 3명" in page.inner_text("#tRosterStatus") and "최지우" in page.inner_text("#tRosterStatus")
+    assert len(fs(page).get("access", {})) == 3, "access 3건이어야 함"
+    assert all("김철수" not in k for k in fs(page)["access"]), "access 문서 이름에 이름이 드러나면 안 됨"
     # 클리닉 번호 테스트(미리보기)
     page.fill("#tNums", "1, 4"); page.click("#tNumsBtn"); page.wait_for_selector("#view-intro:not(.hidden)")
     page.click("#introStartBtn"); play_round(page)
@@ -119,7 +122,19 @@ with sync_playwright() as p:
 
     # ── 2. 학생 김철수: 복습 (2문제 틀림 → 다시 → 완료)
     page.goto("https://grumaru.test/index.html?g=1"); page.wait_for_timeout(300)
-    page.fill("#loginName", "김 철수"); page.fill("#loginId", ""); page.click("#loginBtn")
+    # 🔐 외부인 차단: 명단 확인 전에는 주차 목록을 못 읽음
+    denied = page.evaluate("""async () => { try { const m = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'); await m.getDocs(m.collection({}, 'weeks')); return false; } catch (e) { return e.code === 'permission-denied'; } }""")
+    assert denied, "명단 확인 전인데 weeks를 읽음"
+    page.fill("#loginName", "김철수"); page.fill("#loginId", ""); page.click("#loginBtn"); page.wait_for_timeout(300)
+    assert page.is_visible("#view-login"), "학번 없이 들어감"
+    page.fill("#loginId", "999999"); page.click("#loginBtn"); page.wait_for_timeout(400)
+    assert page.is_visible("#view-login"), "틀린 학번으로 들어감"
+    page.fill("#loginName", "외부인"); page.fill("#loginId", "111111"); page.click("#loginBtn"); page.wait_for_timeout(400)
+    assert page.is_visible("#view-login"), "명단에 없는 이름으로 들어감"
+    page.fill("#loginName", "최지우"); page.fill("#loginId", "123456"); page.click("#loginBtn"); page.wait_for_timeout(400)
+    assert page.is_visible("#view-login"), "학번 없는 명단 학생이 들어감"
+    print("LOCK: 학번 없음 · 틀린 학번 · 외부인 · 학번 미등록 모두 차단")
+    page.fill("#loginName", "김 철수"); page.fill("#loginId", "111111"); page.click("#loginBtn")
     page.wait_for_selector("#view-home:not(.hidden)")
     assert page.is_visible("#homeTree")
     page.click("#homeReviewBtn"); page.wait_for_selector("#view-rsets:not(.hidden)")
@@ -165,7 +180,10 @@ with sync_playwright() as p:
 
     # ── 4. 이어 풀기: 이영희가 복습 2문제 풀고 새로고침
     page.click("#logoutBtn"); page.wait_for_selector("#view-login:not(.hidden)")
-    page.fill("#loginName", "이영희"); page.click("#loginBtn"); page.wait_for_selector("#view-home:not(.hidden)")
+    page.fill("#loginName", "이영희"); page.fill("#loginId", "222222"); page.click("#loginBtn"); page.wait_for_selector("#view-home:not(.hidden)")
+    # 다른 학생 이름으로 기록 쓰기는 막힘
+    forged = page.evaluate("""async () => { try { const m = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'); await m.setDoc(m.doc({}, 'students', '1__김철수'), { grade: 1, name: '김철수', xp: 0 }); return 'written'; } catch (e) { return e.code; } }""")
+    assert forged == "permission-denied", "남의 기록을 덮어씀: " + str(forged)
     page.click("#homeReviewBtn"); page.click("#rsetList button"); page.wait_for_selector("#view-rset:not(.hidden)")
     page.click("#rsetStartBtn"); answer(page); answer(page)
     page.goto("https://grumaru.test/index.html?g=1"); page.wait_for_timeout(300)

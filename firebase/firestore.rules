@@ -6,7 +6,8 @@ rules_version = '2';
 // ★ 아래 TEACHER_EMAIL 한 곳만 선생님 계정 이메일로 바꾸고 [게시]하세요.
 //   (Firebase 콘솔 → Authentication에 만든 교사 계정의 이메일, 소문자로)
 //
-// · 학생: 익명 로그인 → 문항 읽기, 자기 진행·기록 쓰기
+// · 학생: 익명 로그인 → 명단(access)에 있는 학년·이름·학번을 대야 sessions에 등록
+//         → 등록된 기기만 문항 읽기, 자기 이름으로만 진행·기록 쓰기 (외부인 차단)
 // · 교사: 이메일 로그인 → 주차 등록·삭제, 오답 번호 입력, 학생 현황 보기
 // ─────────────────────────────────────────────────────────────
 service cloud.firestore {
@@ -22,49 +23,79 @@ service cloud.firestore {
     }
     function gradeOk() { return request.resource.data.grade in [1, 2, 3]; }
 
-    // 주차 목록 · 문항 데이터 · 오답 번호 · 설정: 누구나 읽기, 교사만 쓰기
-    match /weeks/{id}    { allow read: if signedIn(); allow write: if isTeacher(); }
-    match /weekData/{id} { allow read: if signedIn(); allow write: if isTeacher(); }
-    match /wrongs/{id}   { allow read: if signedIn(); allow write: if isTeacher(); }
-    match /config/{id}   { allow read: if signedIn(); allow write: if isTeacher(); }
+    // 명단 확인을 통과한 학생 기기인가? (sessions/{uid} 문서가 있어야 함)
+    function sessPath() { return /databases/$(database)/documents/sessions/$(request.auth.uid); }
+    function student() { return signedIn() && exists(sessPath()); }
+    function sess() { return get(sessPath()).data; }
+    // 쓰는 기록의 학년·이름이 로그인한 학생 본인인가?
+    function mine() {
+      return student() && gradeOk()
+        && request.resource.data.grade == sess().grade
+        && request.resource.data.name == sess().name;
+    }
+    function member() { return isTeacher() || student(); }
+
+    // 🔐 로그인 허용 명단: 문서 이름 = SHA-256(학년|이름|학번)
+    //    학생은 자기 이름·학번으로 만든 문서 하나만 열어 볼 수 있고(get), 목록은 못 봄
+    match /access/{key} {
+      allow get: if signedIn();
+      allow list, write: if isTeacher();
+    }
+    // 이 기기가 어느 학생인지: 명단에 있는 열쇠(key)로만 등록 가능
+    match /sessions/{uid} {
+      allow get: if isTeacher() || (signedIn() && request.auth.uid == uid);
+      allow list: if isTeacher();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.key is string
+        && exists(/databases/$(database)/documents/access/$(request.resource.data.key))
+        && get(/databases/$(database)/documents/access/$(request.resource.data.key)).data.grade == request.resource.data.grade
+        && get(/databases/$(database)/documents/access/$(request.resource.data.key)).data.name == request.resource.data.name;
+      allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // 주차 목록 · 문항 데이터 · 오답 번호 · 설정: 등록된 학생·교사만 읽기, 교사만 쓰기
+    match /weeks/{id}    { allow read: if member(); allow write: if isTeacher(); }
+    match /weekData/{id} { allow read: if member(); allow write: if isTeacher(); }
+    match /wrongs/{id}   { allow read: if member(); allow write: if isTeacher(); }
+    match /config/{id}   { allow read: if member(); allow write: if isTeacher(); }
 
     // 학생 명단: 교사만
     match /rosters/{id}  { allow read, write: if isTeacher(); }
 
     // 진행 저장(이어 풀기): 학생이 읽고 씀
     match /progress/{id} {
-      allow read: if signedIn();
-      allow create, update: if signedIn() && gradeOk() && request.resource.data.name is string;
-      allow delete: if signedIn();
+      allow read: if member();
+      allow create, update: if isTeacher() || mine();
+      allow delete: if isTeacher() || (student() && resource.data.name == sess().name && resource.data.grade == sess().grade);
     }
 
     // 학습 현황(📊 현황판 칸) · 복습 오답 기록(오답노트)
     match /learn/{id} {
-      allow get: if signedIn();
+      allow get: if member();
       allow list: if isTeacher();
-      allow create, update: if signedIn() && gradeOk();
+      allow create, update: if isTeacher() || mine();
       allow delete: if isTeacher();
     }
     match /rw/{id} {
-      allow get: if signedIn();
+      allow get: if member();
       allow list: if isTeacher();
-      allow create, update: if signedIn() && gradeOk();
+      allow create, update: if isTeacher() || mine();
       allow delete: if isTeacher();
     }
 
     // 제출 기록(회차마다 1건): 학생은 쓰기만, 읽기·삭제는 교사
     match /attempts/{id} {
-      allow create: if signedIn() && gradeOk();
+      allow create: if mine();
       allow read, delete: if isTeacher();
     }
 
     // 학생 나무(레벨·XP·연속 학습·배지): 랭킹 때문에 모두 읽기
     // XP는 한 번에 2000 넘게 오르지 못하게 막음
     match /students/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && gradeOk()
+      allow read: if member();
+      allow create: if mine()
         && request.resource.data.xp is number && request.resource.data.xp <= 2000;
-      allow update: if isTeacher() || (signedIn() && gradeOk()
+      allow update: if isTeacher() || (mine()
         && request.resource.data.xp is number
         && request.resource.data.xp <= resource.data.xp + 2000);
       allow delete: if isTeacher();

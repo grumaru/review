@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HTML = (ROOT/"site/index.html").read_text(encoding="utf-8").replace('apiKey: "PASTE_API_KEY"','apiKey: "k"').replace('projectId: "PASTE_PROJECT"','projectId: "p"')
 HTML = re.sub(r'TEACHER_EMAIL: "[^"]*"', 'TEACHER_EMAIL: "teacher@example.com"', HTML)  # 테스트용 교사 계정
+HTML = HTML.replace("REQUIRE_ROSTER: true", "REQUIRE_ROSTER: false").replace("<head>", "<head><script>window.__MOCK_OPEN=true</script>", 1)  # 명단 로그인은 run_test.py에서 검사
 MOCK = {n:(ROOT/"tests/mock"/n).read_text(encoding="utf-8") for n in ["firebase-app.js","firebase-auth.js","firebase-firestore.js"]}
 S = json.loads((ROOT/"samples/sample_g1.json").read_text(encoding="utf-8"))
 def wk(g, label, total):

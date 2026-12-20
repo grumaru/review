@@ -7,6 +7,7 @@
 - 저장소: Firebase Firestore + Authentication (프로젝트 `grumaru-review`)
 - 학생 링크: `https://grumaru.github.io/review/?g=1` · `?g=2` · `?g=3`
 - 교사 센터: 학번 `000000` + Firebase 교사 계정 비밀번호
+- 🔐 학생 로그인: 교사 센터에 등록한 명단의 학년 · 이름 · 학번이 맞아야 들어옴 (외부인 차단, 안내서 16절)
 
 ## 폴더 구성
 
@@ -60,6 +61,7 @@ python tests/run_test.py    # 교사 등록 → 학생 복습·오답노트·클
 python tests/run_test2.py   # 구글 시트에서 옮기기 + 화면 캡처(tests/shots/)
 python tests/run_test3.py   # 학생에게 이번 주만 보이기
 python tests/run_test4.py   # 클리닉 시트 연동 (가짜 학생 이름)
+python tests/run_test5.py # 학생정보 파일로 명단 등록 → 명단 학생만 로그인
 ```
 
 테스트는 Firebase·앱스크립트를 흉내 낸 가짜(`tests/mock/`)로 돌아가서 실제 데이터에는 손대지 않습니다.
