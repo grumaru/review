@@ -69,7 +69,7 @@ python tests/run_test4.py   # 클리닉 시트 연동 (가짜 학생 이름)
 1. 저장소 **Settings → Pages → Build and deployment → Source: GitHub Actions**
 2. `main`에 `site/` 안의 파일을 올리면 1~2분 뒤 자동 배포 (Actions 탭에서 진행 확인)
 3. 주소: `https://grumaru.github.io/review/` (조직 `grumaru`의 저장소 `review`라서 이 주소가 됨)
-4. Firebase 콘솔 → Authentication → 설정 → **승인된 도메인**에 `grumaru.github.io` 추가
+4. Firebase 승인된 도메인 추가는 필요 없음 (익명·이메일/비밀번호 로그인만 사용)
 
 - 무료 조직은 **공개(Public) 저장소만** Pages를 쓸 수 있어요.
 - GitHub Pages는 파일을 최대 10분까지 캐시해서, 고친 화면이 바로 안 보이면 잠시 뒤 새로고침하면 돼요.
