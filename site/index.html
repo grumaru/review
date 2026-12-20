@@ -591,6 +591,35 @@ function kstDate(ms) { return new Date((ms || Date.now()) + 9 * 3600e3); }
 function kstNow(ms) { return kstDate(ms).toISOString().slice(0, 16).replace("T", " "); }
 function kstDay(ms) { return kstDate(ms).toISOString().slice(0, 10); }
 function kstWeekId(ms) { const d = kstDate(ms); const dow = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - dow * 864e5).toISOString().slice(0, 10); }
+/* 주기: 토·일 수업 → 복습 앱 → 수~금 클리닉 → 오답 앱 → 다음 토요일 수업 */
+function ymd(d) { return d.toISOString().slice(0, 10); }
+function dowMon(d) { return (d.getUTCDay() + 6) % 7; }                                // 월0 … 토5 일6
+function addDays(d, n) { return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n)); }
+/** 주차의 수업 토요일: classDate → 'M월 N주차'(그 달 N번째 토요일) → 올린 날이 든 주의 토요일 */
+function classSatOf(m) {
+  const cd = String(m.classDate || "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(cd)) { const d = new Date(cd + "T00:00:00Z"), dw = dowMon(d); return ymd(addDays(d, dw === 6 ? -1 : 5 - dw)); }
+  const base = kstDate(Number(m.ver || 0) || Date.now());
+  const lm = /(\d{1,2})\s*월\s*(\d)\s*주/.exec(String(m.weekLabel || ""));
+  if (lm) {
+    const mon = +lm[1], n = +lm[2];
+    let best = null;
+    [-1, 0, 1].forEach(dy => {
+      const y = base.getUTCFullYear() + dy, first = new Date(Date.UTC(y, mon - 1, 1));
+      const d = new Date(Date.UTC(y, mon - 1, 1 + ((5 - dowMon(first) + 7) % 7) + 7 * (n - 1)));
+      if (d.getUTCMonth() !== mon - 1) return;
+      const diff = Math.abs(d - base);
+      if (!best || diff < best.diff) best = { d, diff };
+    });
+    if (best) return ymd(best.d);
+  }
+  return ymd(addDays(base, 5 - dowMon(base)));
+}
+/** 오늘(KST) 기준 가장 최근 토요일 */
+function curSat(ms) { const t = kstDate(ms); return ymd(addDays(t, -((dowMon(t) - 5 + 7) % 7))); }
+/** 지금 클리닉 시트에 적는 오답의 수업 토요일: 수~금 = 바로 전 토요일, 토~화 = 그 전 토요일 */
+function clinicSat(ms) { const t = kstDate(ms), cs = new Date(curSat(ms) + "T00:00:00Z"); return [2, 3, 4].includes(dowMon(t)) ? ymd(cs) : ymd(addDays(cs, -7)); }
+function satLabel(s) { return s ? +s.slice(5, 7) + "/" + +s.slice(8, 10) + "(토)" : ""; }
 function shortAt(ms) { return ms ? kstNow(ms).slice(5) : ""; }
 function docId(s) { return String(s).replace(/\//g, "∕").slice(0, 600); }
 
@@ -727,7 +756,12 @@ function normalizeMeta(m) {
 function weeksOf(grade, need) {
   const list = CATALOG.filter(m => m.grade === +grade && (USER.preview || m.show) && (!need || m[need]))
     .sort((a, b) => b.seq - a.seq);
-  return (CONFIG.LATEST_ONLY && !USER.preview) ? list.slice(0, 1) : list;   // 학생: 이번 주 것만
+  if (!(CONFIG.LATEST_ONLY && !USER.preview)) return list;
+  // 학생: 이번 주기 것만 = 수업 토요일이 오늘 이전인 주차 중 가장 최근
+  // (다음 주 JSON을 미리 올려도 토요일 수업 전까지는 이번 주 복습·오답을 계속 보여 줌)
+  const now = curSat();
+  const ok = list.filter(m => classSatOf(m) <= now).sort((a, b) => (classSatOf(b) < classSatOf(a) ? -1 : classSatOf(b) > classSatOf(a) ? 1 : 0) || (b.seq - a.seq));
+  return (ok.length ? ok : list).slice(0, 1);
 }
 async function loadWeek(weekKey, force) {
   if (WEEK_CACHE[weekKey] && !force) return WEEK_CACHE[weekKey];
@@ -782,7 +816,7 @@ async function saveWeekFS(p, opt) {
   const chunks = [];
   for (let i = 0; i < full.length; i += CHUNK) chunks.push(full.slice(i, i + CHUNK));
   const meta = {
-    schema: "v7", weekKey, grade, weekLabel, track: String(p.track || ""), seq, ver, chunks: chunks.length,
+    schema: "v7", weekKey, grade, weekLabel, track: String(p.track || ""), classDate: String(p.classDate || (old && old.classDate) || ""), seq, ver, chunks: chunks.length,
     show: opt.show !== undefined ? !!opt.show : p.show !== false,
     updatedAt: kstNow(), lessonCount: (p.lessonNotes || []).length,
     hasReview: !!(rs && rs.qs && rs.qs.length),
@@ -2589,6 +2623,7 @@ function renderWeekList() {
     };
     left.appendChild(chk);
     left.appendChild(el("span", "font-bold text-slate-800 truncate", m.weekLabel + (m.track ? " · " + m.track : "")));
+    left.appendChild(el("span", "text-[11px] text-slate-500 shrink-0", "📅 " + satLabel(classSatOf(m)) + " 수업"));
     top.appendChild(left);
     top.appendChild(el("span", "text-[11px] text-slate-400 shrink-0", m.updatedAt || ""));
     row.appendChild(top);
@@ -2884,7 +2919,8 @@ async function renderSyncPreview() {
     if (!weeks.length) { sec.appendChild(el("p", "text-slate-400", gl(g) + "에 클리닉이 있는 주차가 없어요. 먼저 이번 주 JSON을 저장해 주세요.")); continue; }
     const sel = el("select", "px-2 py-1 border border-slate-300 rounded-lg font-bold");
     weeks.forEach(m => { const o = el("option", "", m.weekLabel + " · " + m.clinicMeta.title + (m.show ? "" : " (숨김)")); o.value = m.weekKey; sel.appendChild(o); });
-    sel.value = SYNC.pick[g] || weeks[0].weekKey;
+    const cyc = weeks.find(m => classSatOf(m) === clinicSat());   // 지금 시기의 클리닉 주차를 먼저 고름
+    sel.value = SYNC.pick[g] || (cyc || weeks[0]).weekKey;
     sel.onchange = () => { SYNC.pick[g] = sel.value; renderSyncPreview(); };
     head.appendChild(el("span", "text-slate-500", "→ 넣을 클리닉:")); head.appendChild(sel);
     const meta = weeks.find(m => m.weekKey === sel.value);
