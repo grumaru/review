@@ -15,7 +15,7 @@
 | `site/` | **웹에 게시되는 폴더** (아래 파일 + icons) |
 | `site/index.html` | 앱 전체 (화면 + 동작). 맨 위 `CONFIG`에서 Firebase 설정·교사 이메일·하루 목표 등을 바꿈 |
 | `site/sw.js` · `site/manifest.json` | 홈 화면 앱(PWA)·캐시 설정 |
-| `site/icons/` | **학원 로고 아이콘 — 아직 비어 있음.** 예전 `grumaru_app` 폴더의 `icons/`를 그대로 넣어 주세요 |
+| `site/icons/` | 학원 로고 아이콘 (링크트리와 같은 나무 네트워크 로고) |
 | `firebase/firestore.rules` | Firestore 보안 규칙 (콘솔 → Firestore → 규칙에 붙여넣고 게시) |
 | `apps-script/ClinicSheetSync.gs` | '2026 그루마루 클리닉' 시트 → 앱 오답 연동용 앱스크립트 (읽기 전용). `SYNC_KEY`는 저장소에 올리지 말고 앱스크립트에서만 바꾸기 |
 | `.github/workflows/pages.yml` | `site/`만 GitHub Pages로 배포 (테스트·규칙 파일은 웹에 올라가지 않음) |
