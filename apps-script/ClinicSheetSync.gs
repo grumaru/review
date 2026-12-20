@@ -131,9 +131,13 @@ function parseClinicGrid_(grid) {
     const cells = grid[i].map(T), ni = cells.indexOf('이름'), fi = cells.indexOf('피드백');
     if (ni >= 0 && fi > ni) { const si = cells.indexOf('학교'); off = { school: si > ni ? si - ni : 1, fb: fi - ni }; break; }
   }
+  // 표 머리줄(이름·학교)이 여러 번 나오면 맨 위 표(이번 주)만 읽음 — 아래쪽 지난 표는 건너뜀
+  const heads = [];
+  grid.forEach(function (row, i) { const cells = row.map(T); if (cells.indexOf('이름') >= 0 && cells.some(function (c) { return c.indexOf('학교') >= 0; })) heads.push(i); });
+  const from = heads.length ? heads[0] : 0, to = heads.length > 1 ? heads[1] : grid.length;
   const out = {};
   const order = [];
-  grid.forEach(function (row) {
+  grid.slice(from, to).forEach(function (row) {
     for (let c = 0; c < row.length; c++) {
       const name = T(row[c]).replace(/\s+/g, ''), school = T(row[c + off.school]);
       const gm = /^([1-3])\s*\/\s*\S/.exec(school);

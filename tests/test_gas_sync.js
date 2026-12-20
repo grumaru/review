@@ -62,3 +62,8 @@ assert.deepEqual(ctx.fromFields_(DB.wrongs["g1-12월3주차__라마바__123401"]
 assert.equal(ctx.fromFields_(DB.wrongs["g1-12월3주차__라마바__123401"]).id, "123401");
 console.log("calls", calls);
 console.log("✅ 클리닉 시트 자동 반영 테스트 통과");
+// 7) 아래쪽에 지난 표(머리줄 다시 나옴)가 있으면 맨 위 표만 읽음
+const G2 = [head, row("가나다", "1 / 청라중", "1,2"), ["", ""], head, row("가나다", "1 / 청라중", "9,9,9"), row("옛학생", "2 / 청람중", "3")];
+const p2 = ctx.parseClinicGrid_(G2);
+assert.equal(p2.length, 1); assert.equal(p2[0].fb, "1,2");
+console.log("✅ 맨 위 표만 읽기 통과");
