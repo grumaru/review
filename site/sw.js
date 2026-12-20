@@ -1,5 +1,5 @@
 /* 그루마루 앱 서비스 워커 v2 — 화면 파일만 저장해 두고, 문항·기록은 항상 Firebase에서 새로 받음 */
-const CACHE = 'grumaru-v4';
+const CACHE = 'grumaru-v5';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'];
 

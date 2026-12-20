@@ -674,7 +674,12 @@ async function checkBackend(teacher) {
   const u = await authReady;
   if (!u) return { ok: false, error: "Firebase 로그인에 실패했어요. 콘솔 → Authentication → 로그인 방법에서 '익명'을 사용 설정해 주세요. (" + fbErr(AUTH_ERR) + ")" };
   let weeks = 0;
-  try { const s = await getDocs(col("weeks")); weeks = s.size; }
+  try {
+    let s;
+    try { s = await getDocs(col("weeks")); }
+    catch (e) { if (!/permission-denied/.test((e && e.code) || "") || !isTeacherUser()) throw e; await sleep(1500); s = await getDocs(col("weeks")); }
+    weeks = s.size;
+  }
   catch (e) { return { ok: false, error: "주차 목록을 읽지 못했어요: " + fbErr(e) + "\n→ Firestore 데이터베이스를 만들고 firestore.rules를 게시했는지 확인해 주세요." }; }
   const out = { ok: true, weeks, teacher: isTeacherUser(), email: (auth.currentUser && auth.currentUser.email) || "" };
   if (teacher) {
@@ -700,7 +705,12 @@ async function loadCatalog() {
   $("initStatus").textContent = "🔄 수업 목록을 불러오는 중…";
   await authReady;
   try {
-    const list = await qDocs("weeks");
+    let list;
+    try { list = await qDocs("weeks"); }
+    catch (e) {   // 로그인 직후 Firestore가 아직 예전(익명) 토큰을 쓰는 순간이 있어요 → 잠깐 뒤 다시
+      if (!/permission-denied/.test((e && e.code) || "") || !isTeacherUser()) throw e;
+      await sleep(1500); list = await qDocs("weeks");
+    }
     CATALOG = list.map(normalizeMeta);
     $("initStatus").textContent = "";
   } catch (e) { $("initStatus").textContent = "⚠️ 수업 목록을 불러오지 못했어요: " + fbErr(e); }
@@ -1123,7 +1133,7 @@ $("loginForm").addEventListener("submit", async (e) => {
     if (!isTeacherUser()) {
       const pw = $("loginKey").value;
       if (!pw) { btn.disabled = false; btn.textContent = "로그인 ➔"; alert("교사 비밀번호를 입력해 주세요."); $("loginKey").focus(); return; }
-      try { await signInWithEmailAndPassword(auth, CONFIG.TEACHER_EMAIL, pw); }
+      try { await signInWithEmailAndPassword(auth, CONFIG.TEACHER_EMAIL, pw); if (auth.currentUser && auth.currentUser.getIdToken) await auth.currentUser.getIdToken(); await sleep(700); }   // Firestore가 새 교사 토큰으로 바뀔 시간
       catch (err) { btn.disabled = false; btn.textContent = "로그인 ➔"; alert("교사 로그인 실패: " + fbErr(err)); return; }
     }
     USER.preview = true; USER.id = id; USER.name = "교사"; USER.grade = USER.grade || 3;
