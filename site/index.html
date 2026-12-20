@@ -442,6 +442,7 @@
           <button id="tSyncPull" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl">📥 시트에서 바로 가져오기</button>
         </div>
         <p class="text-xs text-slate-600 mt-1 word-keep">'2026 그루마루 클리닉' 시트 <b>중등 클리닉</b> 탭의 <b>피드백</b> 칸(틀린 번호)을 읽어, 학년별 <b>이번 주 클리닉</b>에 넣어요. 결석·메모처럼 글자가 적힌 칸과 빈칸은 건너뛰어요. 바뀐 학생만 저장돼요.</p>
+        <div id="tSyncAuto" class="hidden mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs whitespace-pre-line word-keep"></div>
         <div id="tSyncStatus" class="mt-2 text-xs whitespace-pre-line"></div>
         <div id="tSyncPreview" class="mt-3 space-y-4 text-xs"></div>
         <details id="tSyncSetup" class="mt-3 text-xs">
@@ -2949,7 +2950,22 @@ $("tSyncPasteBtn").onclick = () => {
   runSync(txt.split(/\r?\n/).map(l => l.split("\t")), "붙여넣은 내용");
 };
 /** 교사 센터를 열 때 시트에 새 오답이 있으면 위에 알려 줌 */
+/** 앱스크립트 자동 반영(5분마다)이 남긴 마지막 기록 보여 주기 */
+async function showAutoSync() {
+  const box = $("tSyncAuto");
+  let d = null;
+  try { const s = await getDoc(ref("config", "clinicSync")); if (s.exists()) d = s.data(); } catch (e) {}
+  if (!d) { box.classList.add("hidden"); return; }
+  const lines = ["⏱ 시트 자동 반영 켜짐 · 마지막 기록 " + (d.atText || "")];
+  if (d.note) lines.push(d.note);
+  (d.applied || []).slice(-12).forEach(a => lines.push("✅ " + gl(a.grade) + " " + a.weekLabel + " " + a.name + ": " + a.nums + (a.was ? " (전: " + a.was + ")" : "")));
+  (d.warnings || []).forEach(w => lines.push("⚠️ " + w + " — 시트를 고치면 다시 반영돼요"));
+  (d.waiting || []).forEach(w => lines.push("⏳ " + w));
+  box.textContent = lines.join("\n");
+  box.classList.remove("hidden");
+}
 async function autoSyncCheck() {
+  showAutoSync();
   await loadSyncConfig();
   if (!SYNC.url || !LS.get("gm_sync_key") || Date.now() - SYNC.lastAuto < 60000) return;
   SYNC.lastAuto = Date.now();
