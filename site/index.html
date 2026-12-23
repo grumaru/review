@@ -55,6 +55,14 @@
     </div>
   </header>
 
+  <!-- 교사 미리보기 중일 때: 교사 센터로 돌아가는 띠 (학생에게는 안 보임) -->
+  <div id="teacherBackBar" class="hidden sticky top-0 z-30 bg-amber-100 border-b border-amber-300">
+    <div class="max-w-4xl mx-auto px-4 py-2 flex items-center gap-3">
+      <button id="teacherBackBtn" class="shrink-0 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold rounded-lg">← 교사 센터로</button>
+      <p class="text-xs text-amber-900 font-semibold truncate">🧑‍🏫 교사 미리보기 중 · 풀어도 학생 기록에 남지 않아요</p>
+    </div>
+  </div>
+
   <!-- 앱 설치 안내 띠 (설치된 앱으로 열면 안 보임) -->
   <div id="installBar" class="hidden bg-amber-50 border-b border-amber-200">
     <div class="max-w-4xl mx-auto px-4 py-2.5 flex items-center gap-3">
@@ -567,7 +575,13 @@ const LS = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 
-function show(v) { VIEWS.forEach(x => $(x).classList.add("hidden")); $(v).classList.remove("hidden"); window.scrollTo(0, 0); updateInstallBar(v); }
+function show(v) {
+  VIEWS.forEach(x => $(x).classList.add("hidden")); $(v).classList.remove("hidden"); window.scrollTo(0, 0); updateInstallBar(v);
+  // 교사 미리보기: 교사 센터 밖 화면이면 [← 교사 센터로] 띠를 보이고, 브라우저 뒤로 가기도 교사 센터로
+  const pv = USER.preview && v !== "view-teacher" && v !== "view-login";
+  $("teacherBackBar").classList.toggle("hidden", !pv);
+  if (pv && !(history.state && history.state.pv)) { try { history.pushState({ pv: 1 }, ""); } catch (e) {} }
+}
 function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function norm(s) { return String(s == null ? "" : s).replace(/\s+/g, "").replace(/[.,~·'"`!?()〈〉<>「」『』\[\]\-]/g, "").toLowerCase(); }
@@ -1201,6 +1215,15 @@ $("logoutBtn").onclick = () => { LS.del("gm_user"); location.href = location.pat
 $("tLogout").onclick = async () => { try { await signOut(auth); } catch (e) {} location.reload(); };
 document.querySelectorAll(".backHome").forEach(b => b.addEventListener("click", goHome));
 function goHome() { USER.preview ? openTeacher(true) : openHome(); }
+function backToTeacher() {
+  if (!USER.preview) return;
+  try { if (history.state && history.state.pv) history.replaceState(null, ""); } catch (e) {}
+  openTeacher(true);
+}
+$("teacherBackBtn").onclick = backToTeacher;
+window.addEventListener("popstate", () => {   // 미리보기 중 브라우저·휴대폰 뒤로 가기 → 교사 센터
+  if (USER.preview && $("view-teacher").classList.contains("hidden")) openTeacher(true);
+});
 
 function openHome() {
   $("homeTitle").textContent = USER.name + " 학생, 안녕하세요! (" + gl(USER.grade) + ")";

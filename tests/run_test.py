@@ -113,6 +113,16 @@ with sync_playwright() as p:
     assert all("김철수" not in k for k in fs(page)["access"]), "access 문서 이름에 이름이 드러나면 안 됨"
     # 클리닉 번호 테스트(미리보기)
     page.fill("#tNums", "1, 4"); page.click("#tNumsBtn"); page.wait_for_selector("#view-intro:not(.hidden)")
+    # 미리보기 화면에서 [← 교사 센터로] 띠 → 교사 센터, 브라우저 뒤로 가기도 교사 센터
+    assert page.is_visible("#teacherBackBar"), "미리보기인데 교사 센터로 띠가 없음"
+    page.click("#teacherBackBtn"); page.wait_for_selector("#view-teacher:not(.hidden)")
+    assert not page.is_visible("#teacherBackBar")
+    page.click("#tNumsBtn"); page.wait_for_selector("#view-intro:not(.hidden)")
+    page.click("#introStartBtn"); page.wait_for_selector("#view-quiz:not(.hidden)")
+    assert page.is_visible("#teacherBackBar")
+    page.go_back(); page.wait_for_selector("#view-teacher:not(.hidden)")
+    print("TEACHER BACK: 띠 버튼 · 뒤로 가기 모두 교사 센터로")
+    page.click("#tNumsBtn"); page.wait_for_selector("#view-intro:not(.hidden)")
     page.click("#introStartBtn"); play_round(page)
     assert page.is_visible("#view-result")
     w_before = page.evaluate("window.__mockWrites.byCol.attempts || 0")
@@ -136,6 +146,7 @@ with sync_playwright() as p:
     print("LOCK: 학번 없음 · 틀린 학번 · 외부인 · 학번 미등록 모두 차단")
     page.fill("#loginName", "김 철수"); page.fill("#loginId", "111111"); page.click("#loginBtn")
     page.wait_for_selector("#view-home:not(.hidden)")
+    assert not page.is_visible("#teacherBackBar"), "학생에게 교사 센터 띠가 보임"
     assert page.is_visible("#homeTree")
     page.click("#homeReviewBtn"); page.wait_for_selector("#view-rsets:not(.hidden)")
     page.click("#rsetList button"); page.wait_for_selector("#view-rset:not(.hidden)")
